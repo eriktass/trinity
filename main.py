@@ -401,16 +401,9 @@ def stt():
         # Ensure static directory exists
         os.makedirs("static", exist_ok=True)
         
-        # Determine the correct file extension based on content type
-        content_type = f.content_type or ""
-        if "ogg" in content_type:
-            ext = "ogg"
-        elif "webm" in content_type:
-            ext = "webm"
-        else:
-            ext = "ogg"  # Default to ogg as it's more reliable with OpenAI
-        
-        tmp = os.path.join("static", f"hf_{int(time.time()*1000)}.{ext}")
+        # Always use .webm extension as OpenAI supports webm format
+        # The browser typically sends either webm or ogg, both are supported by OpenAI
+        tmp = os.path.join("static", f"hf_{int(time.time()*1000)}.webm")
         f.save(tmp)
         
         # Check if file was saved and has content
@@ -418,6 +411,11 @@ def stt():
             return jsonify({"error": "file_save_failed"}), 500
         
         try:
+            # Check file size before attempting transcription
+            file_size = os.path.getsize(tmp)
+            if file_size == 0:
+                return jsonify({"error": "empty_audio_file"}), 400
+            
             with open(tmp, "rb") as af:
                 tx = oai.audio.transcriptions.create(
                     model="whisper-1", 
@@ -427,9 +425,16 @@ def stt():
             text = (tx or "").strip()
             return jsonify({"text": text})
         except Exception as transcription_error:
+            error_msg = str(transcription_error)
             print(f"Transcription error: {transcription_error}")
+            print(f"File size: {os.path.getsize(tmp) if os.path.exists(tmp) else 'File not found'}")
             print(f"Full traceback: {traceback.format_exc()}")
-            return jsonify({"error": f"transcription_failed: {str(transcription_error)}"}), 500
+            
+            # Return more specific error messages
+            if "Invalid file format" in error_msg:
+                return jsonify({"error": "unsupported_audio_format"}), 400
+            else:
+                return jsonify({"error": f"transcription_failed: {error_msg}"}), 500
         finally:
             try: 
                 os.remove(tmp)
