@@ -401,9 +401,21 @@ def stt():
         # Ensure static directory exists
         os.makedirs("static", exist_ok=True)
         
-        # Always use .webm extension as OpenAI supports webm format
-        # The browser typically sends either webm or ogg, both are supported by OpenAI
-        tmp = os.path.join("static", f"hf_{int(time.time()*1000)}.webm")
+        # Determine file extension based on MIME type
+        content_type = f.content_type or ""
+        if "ogg" in content_type:
+            ext = "ogg"
+        elif "webm" in content_type:
+            ext = "webm"
+        elif "wav" in content_type:
+            ext = "wav"
+        elif "mp3" in content_type:
+            ext = "mp3"
+        else:
+            # Default to webm for unknown types, but this might fail
+            ext = "webm"
+            
+        tmp = os.path.join("static", f"hf_{int(time.time()*1000)}.{ext}")
         f.save(tmp)
         
         # Check if file was saved and has content
@@ -416,7 +428,10 @@ def stt():
             if file_size == 0:
                 return jsonify({"error": "empty_audio_file"}), 400
             
+            # Use the file name with proper extension for OpenAI
             with open(tmp, "rb") as af:
+                # Create a file-like object with the correct name
+                af.name = f"audio.{ext}"
                 tx = oai.audio.transcriptions.create(
                     model="whisper-1", 
                     file=af,
@@ -428,6 +443,8 @@ def stt():
             error_msg = str(transcription_error)
             print(f"Transcription error: {transcription_error}")
             print(f"File size: {os.path.getsize(tmp) if os.path.exists(tmp) else 'File not found'}")
+            print(f"Content type: {content_type}")
+            print(f"Extension used: {ext}")
             print(f"Full traceback: {traceback.format_exc()}")
             
             # Return more specific error messages
