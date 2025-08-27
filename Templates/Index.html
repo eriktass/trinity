@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Ghost Dial</title>
+</head>
+<body>
+    <h1>Ghost Dial</h1>
+    <form method="POST">
+        <input type="text" name="prompt" placeholder="Say something..." required>
+        <button type="submit">Send</button>
+    </form>
+    {% if reply %}
+        <h3>Reply:</h3>
+        <p>{{ reply }}</p>
+        <audio controls autoplay>
+            <source src="/static/reply.mp3" type="audio/mpeg">
+        </audio>
+    {% endif %}
+</body>
+</html>
