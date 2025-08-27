@@ -251,7 +251,7 @@ details{margin-top:1rem;border:1px solid #2a2a2a;border-radius:12px;padding:.6re
   let state="idle", bufferText="", hfBusy=false;
 
   function supportedMime(){
-    const tryList = ['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/webm','audio/ogg'];
+    const tryList = ['audio/ogg;codecs=opus','audio/ogg','audio/webm;codecs=opus','audio/webm'];
     return tryList.find(t => (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t))) || '';
   }
   function rmsActive(){
@@ -408,8 +408,7 @@ def stt():
         elif "webm" in content_type:
             ext = "webm"
         else:
-            # Default to webm if we can't determine
-            ext = "webm"
+            ext = "ogg"  # Default to ogg as it's more reliable with OpenAI
         
         tmp = os.path.join("static", f"hf_{int(time.time()*1000)}.{ext}")
         f.save(tmp)
@@ -421,7 +420,9 @@ def stt():
         try:
             with open(tmp, "rb") as af:
                 tx = oai.audio.transcriptions.create(
-                    model="whisper-1", file=af, response_format="text"
+                    model="whisper-1", 
+                    file=af,
+                    response_format="text"
                 )
             text = (tx or "").strip()
             return jsonify({"text": text})
