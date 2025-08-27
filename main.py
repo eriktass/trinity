@@ -401,7 +401,17 @@ def stt():
         # Ensure static directory exists
         os.makedirs("static", exist_ok=True)
         
-        tmp = os.path.join("static", f"hf_{int(time.time()*1000)}.webm")
+        # Determine the correct file extension based on content type
+        content_type = f.content_type or ""
+        if "ogg" in content_type:
+            ext = "ogg"
+        elif "webm" in content_type:
+            ext = "webm"
+        else:
+            # Default to webm if we can't determine
+            ext = "webm"
+        
+        tmp = os.path.join("static", f"hf_{int(time.time()*1000)}.{ext}")
         f.save(tmp)
         
         # Check if file was saved and has content
