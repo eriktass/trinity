@@ -390,23 +390,45 @@ def memory():
 
 @app.post("/stt")
 def stt():
-    if "audio" not in request.files:
-        return jsonify({"error": "no_audio"}), 400
-    f = request.files["audio"]
-    tmp = os.path.join("static", f"hf_{int(time.time()*1000)}.webm")
-    f.save(tmp)
     try:
-        with open(tmp, "rb") as af:
-            tx = oai.audio.transcriptions.create(
-                model="whisper-1", file=af, response_format="text"
-            )
-        text = (tx or "").strip()
-        return jsonify({"text": text})
+        if "audio" not in request.files:
+            return jsonify({"error": "no_audio"}), 400
+        
+        f = request.files["audio"]
+        if not f or f.filename == '':
+            return jsonify({"error": "empty_file"}), 400
+            
+        # Ensure static directory exists
+        os.makedirs("static", exist_ok=True)
+        
+        tmp = os.path.join("static", f"hf_{int(time.time()*1000)}.webm")
+        f.save(tmp)
+        
+        # Check if file was saved and has content
+        if not os.path.exists(tmp) or os.path.getsize(tmp) == 0:
+            return jsonify({"error": "file_save_failed"}), 500
+        
+        try:
+            with open(tmp, "rb") as af:
+                tx = oai.audio.transcriptions.create(
+                    model="whisper-1", file=af, response_format="text"
+                )
+            text = (tx or "").strip()
+            return jsonify({"text": text})
+        except Exception as transcription_error:
+            print(f"Transcription error: {transcription_error}")
+            print(f"Full traceback: {traceback.format_exc()}")
+            return jsonify({"error": f"transcription_failed: {str(transcription_error)}"}), 500
+        finally:
+            try: 
+                os.remove(tmp)
+            except Exception as cleanup_error:
+                print(f"Cleanup error: {cleanup_error}")
+                
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
-    finally:
-        try: os.remove(tmp)
-        except: pass
+        print(f"STT endpoint error: {e}")
+        print(f"Full traceback: {traceback.format_exc()}")
+        return jsonify({"error": f"stt_error: {str(e)}"}), 500
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=3000, debug=True)
