@@ -251,7 +251,7 @@ details{margin-top:1rem;border:1px solid #2a2a2a;border-radius:12px;padding:.6re
   let state="idle", bufferText="", hfBusy=false;
 
   function supportedMime(){
-    const tryList = ['audio/ogg;codecs=opus','audio/ogg','audio/webm;codecs=opus','audio/webm'];
+    const tryList = ['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/webm','audio/ogg'];
     return tryList.find(t => (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t))) || '';
   }
   function rmsActive(){
@@ -401,21 +401,7 @@ def stt():
         # Ensure static directory exists
         os.makedirs("static", exist_ok=True)
         
-        # Determine file extension based on MIME type
-        content_type = f.content_type or ""
-        if "ogg" in content_type:
-            ext = "ogg"
-        elif "webm" in content_type:
-            ext = "webm"
-        elif "wav" in content_type:
-            ext = "wav"
-        elif "mp3" in content_type:
-            ext = "mp3"
-        else:
-            # Default to webm for unknown types, but this might fail
-            ext = "webm"
-            
-        tmp = os.path.join("static", f"hf_{int(time.time()*1000)}.{ext}")
+        tmp = os.path.join("static", f"hf_{int(time.time()*1000)}.webm")
         f.save(tmp)
         
         # Check if file was saved and has content
@@ -423,35 +409,16 @@ def stt():
             return jsonify({"error": "file_save_failed"}), 500
         
         try:
-            # Check file size before attempting transcription
-            file_size = os.path.getsize(tmp)
-            if file_size == 0:
-                return jsonify({"error": "empty_audio_file"}), 400
-            
-            # Use the file name with proper extension for OpenAI
             with open(tmp, "rb") as af:
-                # Create a file-like object with the correct name
-                af.name = f"audio.{ext}"
                 tx = oai.audio.transcriptions.create(
-                    model="whisper-1", 
-                    file=af,
-                    response_format="text"
+                    model="whisper-1", file=af, response_format="text"
                 )
             text = (tx or "").strip()
             return jsonify({"text": text})
         except Exception as transcription_error:
-            error_msg = str(transcription_error)
             print(f"Transcription error: {transcription_error}")
-            print(f"File size: {os.path.getsize(tmp) if os.path.exists(tmp) else 'File not found'}")
-            print(f"Content type: {content_type}")
-            print(f"Extension used: {ext}")
             print(f"Full traceback: {traceback.format_exc()}")
-            
-            # Return more specific error messages
-            if "Invalid file format" in error_msg:
-                return jsonify({"error": "unsupported_audio_format"}), 400
-            else:
-                return jsonify({"error": f"transcription_failed: {error_msg}"}), 500
+            return jsonify({"error": f"transcription_failed: {str(transcription_error)}"}), 500
         finally:
             try: 
                 os.remove(tmp)
