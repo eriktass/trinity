@@ -82,7 +82,8 @@ btn.onmouseup=()=>{
 """
 
 @app.route("/")
-def index(): return render_template_string(HTML)
+def index(): 
+    return render_template_string(HTML)
 
 @app.post("/talk")
 def talk():
@@ -120,6 +121,18 @@ def talk():
     except Exception as e:
         return jsonify({"error":str(e)}),500
 
+@app.get("/healthz")
+def healthz():
+    return "ok", 200
+
+
 if __name__ == "__main__":
     import os
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 3000)), debug=True)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 3000)), debug=False)
+    
+
+
+
+
+
+        

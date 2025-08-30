@@ -3,7 +3,7 @@ modules = ["python-3.11"]
 
 [nix]
 channel = "stable-25_05"
-packages = ["ffmpeg-full"]
+packages = ["awsebcli", "cacert", "ffmpeg-full", "gitFull", "glibcLocales", "libxcrypt"]
 
 [unitTest]
 language = "python3"
