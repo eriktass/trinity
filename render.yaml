@@ -1,0 +1,15 @@
+services:
+- type: web
+name: trinity
+env: python
+plan: free
+buildCommand: pip install -r requirement.txt
+startCommand: gunicorn main:app -b 0.0.0.0:$PORT --timeout 120 
+autoDeploy: true
+envVars:
+- key: PYTHONUNBUFFERED
+  value: "1"
+disk:
+  name: memdata
+  mountPath: /opt/render/project/src/data
+  sizeGB: 1
